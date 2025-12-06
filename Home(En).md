@@ -1,247 +1,169 @@
-# expo-lite-data-store WIKI
+# expo-lite-data-store Detailed Documentation
 
-## 📖 Project Introduction
+## 🎯 Advanced Queries
 
-### What is expo-lite-data-store?
+### Query Operators
 
-**expo-lite-data-store** is an ultra-lightweight, zero-configuration, pure TypeScript Expo local database, designed specifically for React Native + Expo projects with no native dependencies.
+| Operator | Description    | Example                                |
+| -------- | -------------- | -------------------------------------- |
+| `$eq`    | Equal to       | `{ age: { $eq: 25 } }`                 |
+| `$ne`    | Not equal to   | `{ status: { $ne: 'inactive' } }`      |
+| `$gt`    | Greater than   | `{ age: { $gt: 18 } }`                 |
+| `$gte`   | Greater or equal| `{ score: { $gte: 60 } }`              |
+| `$lt`    | Less than      | `{ price: { $lt: 100 } }`              |
+| `$lte`   | Less or equal  | `{ quantity: { $lte: 10 } }`           |
+| `$in`    | In array       | `{ category: { $in: ['A', 'B'] } }`    |
+| `$nin`   | Not in array   | `{ status: { $nin: ['deleted'] } }`    |
+| `$like`  | Fuzzy match    | `{ name: { $like: 'Zhang%' } }`        |
 
-### Core Features
-
-| Feature                       | Description                                      |
-| -------------------------- | ---------------------------------------- |
-| 🚀 **Zero Configuration**          | Only depends on React Native FS, no Metro configuration  |
-| 🔒 **Optional Encryption**            | AES-GCM encryption, keys fully under your control           |
-| 📦 **Intelligent Chunking**            | Automatically handles >5MB files, perfectly avoiding RN FS limits  |
-| 🔄 **Complete Transactions**            | ACID transaction guarantees, data consistency ensured          |
-| 📝 **TypeScript Native Support** | Complete type definitions, ready to use                 |
-| 🔍 **Complex Queries**            | Supports advanced queries like where, skip, limit, sort |
-| 📱 **Fully Offline**            | No network required, 100% local data storage       |
-| 🎯 **Intelligent Sorting**            | 5 sorting algorithms, automatically selects optimal performance            |
-| ⏰ **Auto-synchronization**            | Regularly synchronizes dirty data from cache to disk, ensuring data persistence |
-
-## 📦 Installation Guide
-
-### Basic Installation
-
-```bash
-npm install expo-lite-data-store
-# or use yarn / pnpm
-yarn add expo-lite-data-store
-pnpm add expo-lite-data-store
-```
-
-### Dependencies
-
-- **Expo**：~54.0.23
-- **React Native**：0.81.5
-- **TypeScript**：~5.9.2
-
-### Environment Configuration
-
-No additional configuration required, ready to use out of the box.
-
-## 🚀 Quick Start
-
-### TypeScript Version (Recommended)
+### Complex Queries
 
 ```typescript
-// Default import
-import { createTable, insert, findOne, findMany } from 'expo-lite-data-store';
+import { findMany } from 'expo-lite-data-store';
 
-// Create user table
-await createTable('users', {
-  columns: {
-    id: 'number',
-    name: 'string',
-    age: 'number',
-    email: 'string',
-  },
+// AND query
+const activeAdults = await findMany('users', {
+  $and: [{ age: { $gte: 18 } }, { active: true }, { role: { $in: ['user', 'admin'] } }],
 });
 
-// Insert data
-await insert('users', [
-  { id: 1, name: 'Zhang San', age: 25, email: 'zhangsan@example.com' },
-  { id: 2, name: 'Li Si', age: 30, email: 'lisi@example.com' },
-  { id: 3, name: 'Wang Wu', age: 35, email: 'wangwu@example.com' },
-]);
-
-// Query data
-const users = await findMany('users', {
-  age: { $gte: 30 },
-}, {
-  sortBy: 'age',
-  order: 'desc',
-  limit: 10,
+// OR query
+const featuredOrNew = await findMany('products', {
+  $or: [{ featured: true }, { createdAt: { $gt: '2024-01-01' } }],
 });
 
-console.log(users);
-```
-
-### JavaScript Version
-
-```javascript
-// CommonJS import
-const { createTable, insert, findMany } = require('expo-lite-data-store');
-
-// or ES6 import
-import { createTable, insert, findMany } from 'expo-lite-data-store';
-
-// Usage is identical to TypeScript version
-await createTable('users');
-await insert('users', { id: 1, name: 'Alice' });
-const users = await findMany('users');
-```
-
-## 📚 Core Features Detailed
-
-### 1. Table Management
-
-#### Create Table
-
-```typescript
-// Basic creation
-await createTable('users');
-
-// With initial data and column definitions
-await createTable('users', {
-  columns: {
-    id: 'number',
-    name: 'string',
-    age: 'number',
-  },
-  initialData: [
-    { id: 1, name: 'Alice', age: 25 },
-    { id: 2, name: 'Bob', age: 30 },
+// Complex nested query
+const complexQuery = await findMany('orders', {
+  $and: [
+    { status: 'completed' },
+    {
+      $or: [{ total: { $gt: 1000 } }, { priority: 'high' }],
+    },
+    { createdAt: { $gte: '2024-01-01' } },
   ],
 });
 ```
 
-#### Delete Table
+## 🎯 Smart Sorting
+
+### Basic Sorting
 
 ```typescript
-await deleteTable('users');
+// Single field sorting
+const usersByAge = await findMany(
+  'users',
+  {},
+  {
+    sortBy: 'age',
+    order: 'asc', // 'asc' | 'desc'
+  }
+);
+
+// Multi-field sorting (stable sort)
+const usersSorted = await findMany(
+  'users',
+  {},
+  {
+    sortBy: ['department', 'name', 'age'],
+    order: ['asc', 'asc', 'desc'],
+  }
+);
 ```
 
-#### Check if Table Exists
+### Sorting Algorithm Selection
+
+The system provides 5 professional sorting algorithms, automatically selecting the optimal one:
+
+| Algorithm  | Use Case                 | Performance Characteristics |
+| ---------- | ------------------------ | --------------------------- |
+| `default`  | Small datasets (< 100 items) | Balanced performance and features |
+| `fast`     | Large datasets, simple comparison | Fastest, but simplified functionality |
+| `merge`    | Large datasets, stable sorting | Stable, suitable for large data |
+| `counting` | Limited range values (e.g., status, level) | O(n+k), space for time |
+| `slow`     | Requires full localeCompare | Supports Chinese, special characters |
 
 ```typescript
-const exists = await hasTable('users');
+// Auto-select algorithm (recommended)
+const users = await findMany('users', {}, { sortBy: 'score' });
+
+// Manually specify algorithm
+const users = await findMany(
+  'users',
+  {},
+  {
+    sortBy: 'name',
+    sortAlgorithm: 'slow', // Supports Chinese sorting
+  }
+);
+
+// Large data optimization
+const largeDataset = await findMany(
+  'logs',
+  {},
+  {
+    sortBy: 'timestamp',
+    sortAlgorithm: 'merge', // Suitable for large data
+  }
+);
 ```
 
-#### List All Tables
+### Sorting + Filtering + Pagination
 
 ```typescript
-const tables = await listTables();
+// Complete query example
+const paginatedResults = await findMany(
+  'products',
+  // Filter conditions
+  {
+    $and: [{ price: { $gte: 50, $lte: 500 } }, { category: { $in: ['electronics', 'books'] } }, { inStock: true }],
+  },
+  // Query options
+  {
+    sortBy: ['rating', 'price', 'name'],
+    order: ['desc', 'asc', 'asc'],
+    skip: 20, // Skip first 20 items
+    limit: 10, // Return 10 items
+  }
+);
 ```
 
-### 2. Data Operations
+## 🎯 Transaction Management
 
-#### Insert Data
+### ACID Transactions
 
-```typescript
-// Single insert
-await insert('users', { id: 3, name: 'Charlie' });
-
-// Multiple inserts
-await insert('users', [
-  { id: 3, name: 'Charlie' },
-  { id: 4, name: 'David' },
-]);
-```
-
-#### Read Data
+Best practice for ensuring data consistency:
 
 ```typescript
-// Read all data
-const allUsers = await read('users');
-
-// With filter conditions
-const activeUsers = await findMany('users', { active: true });
-
-// Query single record
-const user = await findOne('users', { id: 1 });
-```
-
-#### Update Data
-
-```typescript
-await update('users', { age: 26 }, { id: 1 });
-```
-
-#### Delete Data
-
-```typescript
-// Delete matching records
-await remove('users', { id: 1 });
-
-// Delete all records
-await remove('users', {});
-```
-
-### 3. Advanced Queries
-
-#### Filter Conditions
-
-```typescript
-// Simple condition
-const adults = await findMany('users', { age: { $gte: 18 } });
-
-// Compound condition with AND
-const activeAdults = await findMany('users', {
-  $and: [
-    { age: { $gte: 18 } },
-    { active: true }
-  ]
-});
-
-// OR condition
-const featuredOrNew = await findMany('products', {
-  $or: [
-    { featured: true },
-    { createdAt: { $gt: '2024-01-01' } }
-  ]
-});
-```
-
-#### Pagination and Sorting
-
-```typescript
-const paginatedResults = await findMany('products', {
-  category: 'electronics'
-}, {
-  skip: 20,      // Skip first 20 records
-  limit: 10,     // Return 10 records
-  sortBy: ['rating', 'price'],  // Multi-field sorting
-  order: ['desc', 'asc'],       // Corresponding sort directions
-  sortAlgorithm: 'merge'        // Manually specify sort algorithm
-});
-```
-
-### 4. Transaction Management
-
-```typescript
-import { beginTransaction, commit, rollback } from 'expo-lite-data-store';
+import { beginTransaction, commit, rollback, insert, update, findOne } from 'expo-lite-data-store';
 
 async function transferMoney(fromUserId: number, toUserId: number, amount: number) {
   try {
+    // Start transaction
     await beginTransaction();
-    
-    // Perform transaction operations
-    await update('users', { balance: { $inc: -amount } }, { id: fromUserId });
+
+    // Check sender's balance
+    const sender = await findOne('users', { id: fromUserId });
+    if (!sender || sender.balance < amount) {
+      throw new Error('Insufficient balance');
+    }
+
+    // Execute transfer operation
+    await update('users', { balance: sender.balance - amount }, { id: fromUserId });
     await update('users', { balance: { $inc: amount } }, { id: toUserId });
+
+    // Record transfer log
     await insert('transactions', {
+      id: Date.now(),
       fromUserId,
       toUserId,
       amount,
-      timestamp: Date.now()
+      timestamp: new Date().toISOString(),
     });
-    
+
     // Commit transaction
     await commit();
-    console.log('Transfer successful');
+    console.log('Transfer completed successfully');
   } catch (error) {
-    // Rollback transaction on error
+    // Rollback all operations on error
     await rollback();
     console.error('Transfer failed:', error);
     throw error;
@@ -249,124 +171,84 @@ async function transferMoney(fromUserId: number, toUserId: number, amount: numbe
 }
 ```
 
-### 5. Auto-synchronization Mechanism
+### Transaction Best Practices
 
-#### Configure Auto-synchronization
+1. **Keep transactions short**: Transactions hold locks, long-running transactions affect performance
+2. **Avoid nested transactions**: Current version doesn't support nested transactions
+3. **Error handling**: Always wrap transaction code in try-catch
+4. **Batch operations**: Use bulk operations in transactions to reduce disk I/O
+5. **Test rollback**: Ensure rollback mechanism works correctly
+
+## 🎯 Auto-sync Mechanism
+
+### Configuring Auto-sync
 
 ```typescript
 import { setAutoSyncConfig, getSyncStats, syncNow } from 'expo-lite-data-store';
 
-// Customize auto-synchronization configuration
-setAutoSyncConfig({
-  enabled: true,        // Enable auto-synchronization
-  interval: 10000,      // Sync every 10 seconds
-  minItems: 5,          // Minimum 5 dirty items to sync
-  batchSize: 200        // Maximum 200 items per sync
-});
-
-// Get synchronization statistics
+// Get current sync statistics
 const stats = await getSyncStats();
-console.log('Sync stats:', stats);
+console.log('Sync statistics:', stats);
 
-// Trigger immediate synchronization
+// Trigger sync immediately
 await syncNow();
-```
 
-## 🔧 Advanced Usage
-
-### 1. Intelligent Sorting Algorithms
-
-The system provides 5 sorting algorithms, automatically selecting the optimal performance:
-
-| Algorithm       | Use Case                 | Performance Characteristics           |
-| ---------- | ------------------------ | ------------------ |
-| `default`  | Small datasets (< 100 items)       | Balanced performance and functionality     |
-| `fast`     | Large datasets, simple comparisons       | Fastest, but simplified functionality   |
-| `merge`    | Large datasets, stable sorting       | Stable, suitable for large data   |
-| `counting` | Limited value range (e.g., status, level) | O(n+k), space for time |
-| `slow`     | Needs complete localeCompare    | Supports Chinese, special characters |
-
-```typescript
-// Manually specify algorithm
-const users = await findMany('users', {}, {
-  sortBy: 'name',
-  sortAlgorithm: 'slow'  // Supports Chinese sorting
+// Custom auto-sync configuration
+setAutoSyncConfig({
+  enabled: true, // Enable auto-sync
+  interval: 10000, // Sync every 10 seconds
+  minItems: 5, // Sync at least 5 dirty items
+  batchSize: 200, // Max 200 items per sync
 });
 ```
 
-### 2. Bulk Operations
+### Sync Configuration Parameters
+
+| Parameter   | Type    | Default | Description               |
+| ----------- | ------- | ------- | ------------------------- |
+| `enabled`   | boolean | `true`  | Whether to enable auto-sync |
+| `interval`  | number  | `5000`  | Sync interval (milliseconds) |
+| `minItems`  | number  | `1`     | Minimum number of items to sync |
+| `batchSize` | number  | `100`   | Batch size limit          |
+
+### Sync Statistics
+
+| Field Name          | Type   | Description                 |
+| ------------------- | ------ | --------------------------- |
+| `syncCount`         | number | Total sync count            |
+| `totalItemsSynced`  | number | Total items synced          |
+| `lastSyncTime`      | number | Last sync time              |
+| `avgSyncTime`       | number | Average sync time (milliseconds) |
+
+## 🎯 Performance Optimization
+
+### Index Optimization
+
+Current version supports automatic indexing:
+
+- Automatically creates index for `id` field
+- Automatically creates indexes for common fields (`name`, `email`, `type`, `status`)
+- Indexes are built automatically after data reading
+- Indexes are cleared and rebuilt when data is modified
 
 ```typescript
+// Example of index usage
+const user = await findOne('users', { id: 123 }); // Uses id index
+const users = await findMany('users', { email: 'user@example.com' }); // Uses email index
+```
+
+### Batch Operation Optimization
+
+```typescript
+// Use bulkWrite for batch operations, more efficient than multiple individual operations
 await bulkWrite('products', [
   { type: 'insert', data: { id: 1, name: 'Product 1' } },
-  { type: 'update', data: { price: 29.99 }, where: { id: 2 } },
-  { type: 'delete', where: { id: 3 } },
+  { type: 'update', data: { id: 2, price: 29.99 } },
+  { type: 'delete', data: { id: 3 } },
 ]);
 ```
 
-### 3. Schema Migration
-
-```typescript
-// Migrate to chunked storage mode
-await migrateToChunked('large_table');
-```
-
-### 4. Encrypted Storage
-
-```typescript
-// Note: Encryption functionality needs to be enabled during project initialization
-// Future versions will support:
-// await enableEncryption();
-// await setEncryptionKey('your-secure-key-here');
-```
-
-## 📖 API Reference
-
-### Table Management API
-
-| Method          | Signature                                     | Description           |
-| ------------- | ---------------------------------------- | -------------- |
-| `createTable` | `(tableName, options?) => Promise<void>` | Create new table       |
-| `deleteTable` | `(tableName) => Promise<void>`           | Delete table         |
-| `hasTable`    | `(tableName) => Promise<boolean>`        | Check if table exists |
-| `listTables`  | `() => Promise<string[]>`                | Get all table names   |
-| `countTable`  | `(tableName) => Promise<number>`         | Get table record count   |
-| `clearTable`  | `(tableName) => Promise<void>`           | Clear table data     |
-
-### Data Operations API
-
-| Method        | Signature                                               | Description                             |
-| ----------- | -------------------------------------------------- | -------------------------------- |
-| `insert`    | `(tableName, data) => Promise<WriteResult>`        | Insert single or multiple records               |
-| `read`      | `(tableName, options?) => Promise<any[]>`          | Read data (supports filtering, pagination, sorting) |
-| `findOne`   | `(tableName, filter) => Promise<any|null>`        | Query single record                     |
-| `findMany`  | `(tableName, filter?, options?) => Promise<any[]>` | Query multiple records (supports advanced options)     |
-| `update`    | `(tableName, data, where) => Promise<number>`      | Update matching records                   |
-| `remove`    | `(tableName, where) => Promise<number>`            | Delete matching records                   |
-| `bulkWrite` | `(tableName, operations) => Promise<WriteResult>`  | Batch operations                         |
-
-### Transaction Management API
-
-| Method               | Signature                  | Description         |
-| ------------------ | --------------------- | ------------ |
-| `beginTransaction` | `() => Promise<void>` | Start new transaction   |
-| `commit`           | `() => Promise<void>` | Commit current transaction |
-| `rollback`         | `() => Promise<void>` | Rollback current transaction |
-
-### Advanced Features API
-
-| Method               | Signature                           | Description                 |
-| ------------------ | ------------------------------ | -------------------- |
-| `migrateToChunked` | `(tableName) => Promise<void>` | Migrate table to chunked storage mode |
-| `getSyncStats`     | `() => Promise<SyncStats>`     | Get synchronization statistics     |
-| `syncNow`          | `() => Promise<void>`          | Trigger immediate data synchronization     |
-| `setAutoSyncConfig`| `(config: AutoSyncConfig) => void` | Update auto-synchronization configuration |
-
-## 🎯 Best Practices
-
-### 1. Performance Optimization
-
-#### Pagination Query
+### Pagination Optimization
 
 ```typescript
 // For large datasets, use pagination to avoid loading too much data at once
@@ -374,126 +256,226 @@ const pageSize = 50;
 let page = 0;
 
 while (true) {
-  const results = await findMany('largeTable', {}, {
-    skip: page * pageSize,
-    limit: pageSize,
-    sortBy: 'id',
-  });
-  
+  const results = await findMany(
+    'largeTable',
+    {},
+    {
+      skip: page * pageSize,
+      limit: pageSize,
+      sortBy: 'id',
+    }
+  );
+
   if (results.length === 0) break;
-  
+
   // Process current page data
   processPageData(results);
-  
+
   page++;
 }
 ```
 
-#### Choose the Right Sorting Algorithm
+### Cache Optimization
 
 ```typescript
-// Use fast or merge algorithm for large datasets
-const logs = await findMany('logs', {}, {
-  sortBy: 'timestamp',
-  sortAlgorithm: 'merge'  // Suitable for large data
-});
+// Configure cache
+// liteStore.config.js
+module.exports = {
+  encryption: {
+    cacheTimeout: 30000, // Cache timeout (milliseconds)
+    maxCacheSize: 100,    // Maximum number of cached tables
+  },
+};
 
-// Use slow algorithm for Chinese sorting
-const users = await findMany('users', {}, {
-  sortBy: 'name',
-  sortAlgorithm: 'slow'  // Supports Chinese
-});
+// Disable cache
+// Set cacheTimeout: 0
 ```
 
-### 2. Data Security
+## 🎯 Security
 
-- **Key Management**: Keep encryption keys secure, avoid hardcoding
-- **Sensitive Data**: Enable encryption for data containing sensitive information
-- **Regular Backups**: Regularly back up important data to cloud storage
-- **Key Rotation**: Regularly rotate encryption keys
+### Data Encryption
 
-### 3. Development Experience
+```typescript
+// Note: Encryption feature needs to be enabled during project initialization
+// Current version's encryption feature is under development, stay tuned
 
-- **Use TypeScript**: Fully leverage type safety and intelligent hints
-- **Plan Table Structure**: Design clear table structures, avoid redundant data
-- **Use Transactions**: Use transactions for operations involving multiple data modifications
-- **Monitor Performance**: Regularly check performance metrics, optimize slow queries
+// Future version usage:
+// import { enableEncryption, setEncryptionKey } from 'expo-lite-data-store';
+//
+// // Enable encryption
+// await enableEncryption();
+//
+// // Set encryption key (please keep it safe)
+// await setEncryptionKey('your-secure-key-here');
+//
+// // Encrypted data will be automatically handled, no additional code needed
+```
 
-## 🐛 Troubleshooting
+### Security Best Practices
+
+1. **Key management**: Keep encryption keys safe, avoid hardcoding
+2. **Sensitive data**: Enable encryption for data containing sensitive information
+3. **Backup security**: Protect backups of encrypted data
+4. **Key rotation**: Regularly rotate encryption keys
+5. **Permission control**: Limit access permissions to database files
+
+## 🎯 Troubleshooting
 
 ### Common Issues
 
-#### Q: Incorrect data order after sorting?
-
-A: Check if the sorting field has null/undefined values, which will be sorted to the end.
+#### Q: Incorrect sorting order?
+A: Check if the sorting field has null/undefined values, which are sorted at the end.
 
 #### Q: Slow query performance?
-
-A: Try using a sorting algorithm more suitable for your data volume, or enable pagination.
+A: Try using a more suitable sorting algorithm for your data volume, or enable pagination.
 
 #### Q: High memory usage?
-
-A: For extremely large datasets, consider using pagination or the `fast` sorting algorithm.
+A: For super large datasets, consider using pagination or `fast` sorting algorithm.
 
 #### Q: Incorrect Chinese sorting?
-
 A: Use `sortAlgorithm: 'slow'` for complete Chinese support.
 
-#### Q: Can't read data after writing?
+#### Q: How to use in pure JavaScript projects?
+A: JavaScript version is automatically used when importing, no special configuration needed.
 
-A: Ensure data format is correct, check if field types match.
+#### Q: What's the difference between TypeScript and JavaScript versions?
+A: TypeScript version provides complete type checking and IDE support; JavaScript version is lightweight but has no type checking.
 
-## 🤝 Contribution Guide
+#### Q: How to build your own version?
+A: Run `npm run build:all` to build complete TypeScript and JavaScript versions.
 
-### Development Environment Setup
+### Debugging Tips
 
-```bash
-# Clone repository
-git clone https://github.com/QinIndexCode/expo-lite-data-store.git
-cd expo-lite-data-store
+1. **Enable debug logs**: Enable detailed logs in development environment
+2. **Check configuration**: Ensure configuration file is loaded correctly
+3. **Verify table existence**: Check if table exists before operation
+4. **View sync statistics**: Check if auto-sync is working properly
+5. **Monitor performance**: Use performance monitoring tools to check query time
 
-# Install dependencies
-npm install
+## 🎯 API Reference
 
-# Run tests
-npm test
+### ReadOptions Interface
 
-# Build project
-npm run build
+```typescript
+interface ReadOptions {
+  // Pagination options
+  skip?: number; // Number of records to skip
+  limit?: number; // Maximum number of records to return
+
+  // Filter options
+  filter?: FilterCondition; // Query condition
+
+  // Sorting options
+  sortBy?: string | string[]; // Sort field(s)
+  order?: 'asc' | 'desc' | ('asc' | 'desc')[]; // Sort direction
+  sortAlgorithm?: 'default' | 'fast' | 'counting' | 'merge' | 'slow'; // Sorting algorithm
+}
 ```
 
-### Code Guidelines
+### FilterCondition Type
 
-- Write code in TypeScript
-- Follow project's ESLint and Prettier configuration
-- Add tests for new features
-- Keep code concise and clear
+```typescript
+type FilterCondition =
+  | ((item: Record<string, any>) => boolean) // Function condition
+  | Partial<Record<string, any>> // Simple object condition
+  | {
+      // Advanced conditions
+      $or?: FilterCondition[];
+      $and?: FilterCondition[];
+      [key: string]: any;
+    };
+```
 
-### Submit a PR
+### WriteResult Interface
 
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Run tests to ensure they pass
-5. Submit a Pull Request
+```typescript
+interface WriteResult {
+  written: number; // Number of bytes written
+  totalAfterWrite: number; // Total bytes after write
+  chunked: boolean; // Whether chunked writing was used
+  chunks?: number; // Number of chunks (when chunked writing)
+}
+```
 
-## 📄 License
+## 🎯 Performance Benchmarks
 
-MIT © QinIndex Qin
+### Sorting Algorithm Performance Comparison
+
+| Algorithm  | Small Dataset (<100) | Medium Dataset (100-10K) | Large Dataset (>10K) | Memory Usage | Stability |
+| ---------- | -------------------- | ------------------------- | -------------------- | ------------ | --------- |
+| default    | ⭐⭐⭐⭐⭐           | ⭐⭐⭐                      | ⭐⭐                   | Low          | High      |
+| fast       | ⭐⭐⭐⭐⭐           | ⭐⭐⭐⭐⭐                  | ⭐⭐⭐                 | Low          | Medium    |
+| merge      | ⭐⭐⭐⭐                | ⭐⭐⭐⭐⭐                  | ⭐⭐⭐⭐⭐             | Medium       | High      |
+| counting   | ⭐⭐⭐                 | ⭐⭐⭐⭐⭐                  | ⭐⭐⭐⭐⭐             | High\*       | High      |
+| slow       | ⭐⭐                   | ⭐⭐                        | ⭐⭐                   | Low          | High      |
+
+\* Counting sort is memory efficient when range is limited
+
+### Recommended Use Cases
+
+- **Real-time search results**: Use `fast` algorithm
+- **Big data analysis**: Use `merge` algorithm
+- **Status/rank sorting**: Use `counting` algorithm
+- **Chinese content sorting**: Use `slow` algorithm
+- **General scenarios**: Don't specify algorithm, let it auto-select
+
+## 🎯 Version Selection
+
+| Import Path                | Type Support      | Use Case          | Source Files                                 |
+| ---------------------------| ---------------- | ----------------- | -------------------------------------------- |
+| `'expo-lite-data-store'`    | ✅ Auto-select   | Recommended (default) | `dist/js/index.js` + `dist/types/index.d.ts` |
+| `'expo-lite-data-store/js'` | ✅ TypeScript    | JavaScript environment | `dist/js/index.js` + `dist/types/index.d.ts` |
+| `'expo-lite-data-store/ts'` | ✅ TypeScript    | TypeScript environment | `dist/js/index.js` + `dist/types/index.d.ts` |
+
+## 🎯 Build Tool Integration
+
+### Webpack
+
+```javascript
+// webpack.config.js
+module.exports = {
+  resolve: {
+    extensions: ['.js', '.ts', '.tsx'],
+    alias: {
+      'expo-lite-data-store': 'expo-lite-data-store/dist/js',
+    },
+  },
+};
+```
+
+### Rollup
+
+```javascript
+// rollup.config.js
+export default {
+  external: ['expo-lite-data-store'],
+  plugins: [
+    // Other plugins
+  ],
+};
+```
+
+### Metro (React Native)
+
+```javascript
+// metro.config.js
+const { getDefaultConfig } = require('expo/metro-config');
+
+module.exports = getDefaultConfig(__dirname, {
+  resolver: {
+    alias: {
+      'expo-lite-data-store': 'expo-lite-data-store/dist/js',
+    },
+  },
+});
+```
 
 ## 📞 Support and Feedback
 
-- **GitHub Issues**: [https://github.com/QinIndexCode/expo-lite-data-store/issues](https://github.com/QinIndexCode/expo-lite-data-store/issues)
-- **Documentation**: [https://github.com/QinIndexCode/expo-lite-data-store/wiki](https://github.com/QinIndexCode/expo-lite-data-store/wiki)
+- 📧 **Email**: [qinIndexCode@gmail.com](gmail:qinIndexCode@gmail.com)
+- 💬 **Issues**: [GitHub Issues](https://github.com/QinIndexCode/expo-liteDataStore/issues)
+- 📖 **Documentation**: [README](https://github.com/QinIndexCode/expo-lite-data-store/blob/main/README.md)
 
-## 🚀 Future Plans
+## License
 
-- [ ] More powerful indexing features
-- [ ] Support for relational queries
-- [ ] Data export and import
-- [ ] Advanced encryption options
-- [ ] Cloud synchronization integration
-
----
-
-Thank you for using expo-lite-data-store! If you like this project, please give it a ⭐ Star to help more people discover it!
+MIT © QinIndex Qin
